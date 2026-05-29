@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>フラッシュ暗算 MASAKI</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            background-color: #1a1a1a;
+            color: #fff;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        .view {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100vh;
+            max-width: 500px;
+            padding: 30px;
+            box-sizing: border-box;
+        }
+
+        .view.active {
+            display: flex;
+        }
+
+        h1 {
+            color: #00ff00;
+            margin-top: 0;
+            margin-bottom: 30px;
+            font-size: 26px;
+            text-shadow: 0 0 5px rgba(0, 255, 0, 0.5);
+            text-align: center;
+        }
+
+        .settings-card {
+            background-color: #2a2a2a;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .setting-item {
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .settings-card input {
+            font-family: inherit;
+        }
+        .setting-item.checkbox-item {
+            justify-content: flex-start;
+            gap: 15px;
+        }
+        .setting-item label {
+            font-weight: bold;
+            font-size: 15px;
+        }
+        .setting-item input[type="number"] {
+            width: 130px;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #444;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            font-size: 18px;
+        }
+        .setting-item input[type="checkbox"] {
+            width: 22px;
+            height: 22px;
+            cursor: pointer;
+            accent-color: #00ff00;
+        }
+
+        button {
+            width: 100%;
+            padding: 16px;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 20px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.2s, transform 0.1s;
+        }
+        button:active {
+            transform: scale(0.98);
+        }
+        .btn-start { background-color: #008800; }
+        .btn-start:hover { background-color: #00aa00; }
+        .btn-check { background-color: #0055cc; }
+        .btn-check:hover { background-color: #0066ee; }
+        .btn-return { background-color: #444; margin-top: 20px; font-size: 16px; padding: 12px; }
+        .btn-return:hover { background-color: #555; }
+
+        #flash-view {
+            max-width: 100vw;
+            background-color: #000000;
+            padding: 0;
+        }
+
+        .display-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 細身・縦長・右斜体の数字デザイン */
+        #number-display {
+            font-size: 24vw;
+            max-font-size: 280px;
+            font-weight: 500; 
+            font-style: italic; 
+            color: #00bb00; 
+            font-family: "Helvetica Neue", Arial, sans-serif; 
+            text-shadow: none; 
+            user-select: none;
+            text-align: center;
+            line-height: 1;
+            display: inline-block;
+            transform: skewX(-10deg) scaleX(0.72); 
+        }
+
+        .soroban-board {
+            display: flex;
+            gap: 2vw;
+            justify-content: center;
+            align-items: flex-start;
+            margin-top: 2vh;
+            height: 35vh;
+            pointer-events: none;
+        }
+        .soroban-col {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            width: 11vw;
+        }
+        .soroban-comma-space {
+            width: 4vw; 
+        }
+        .soroban-beam {
+            width: 13vw;
+            height: 0.6vw;
+            min-height: 3px;
+            background-color: rgba(255, 255, 255, 0.08);
+            margin: 1vh 0;
+        }
+        .soroban-bead {
+            width: 10vw;
+            height: 4.5vw;
+            min-height: 18px;
+            background: rgba(0, 187, 0, 0.08);
+            clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+            margin: 0.3vh 0;
+        }
+
+        .result-card {
+            background-color: #2a2a2a;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+            width: 100%;
+            text-align: center;
+            box-sizing: border-box;
+        }
+        #user-answer {
+            width: 100%;
+            padding: 14px;
+            font-size: 28px;
+            text-align: center;
+            border-radius: 6px;
+            border: 2px solid #555;
+            background-color: #1a1a1a;
+            color: #fff;
+            margin-bottom: 20px;
+            box-sizing: border-box;
+        }
+        #user-answer:focus {
+            border-color: #00ff00;
+            outline: none;
+        }
+        #answer-display {
+            font-size: 26px;
+            font-weight: bold;
+            margin-top: 20px;
+            min-height: 40px;
+        }
+        .correct {
+            color: #00ff00;
+            text-shadow: 0 0 10px rgba(0, 255, 0, 0.5);
+        }
+        .incorrect {
+            color: #ff3333;
+            text-shadow: 0 0 10px rgba(255, 51, 51, 0.5);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="settings-view" class="view active">
+        <h1>フラッシュ暗算 MASAKI</h1>
+        <div class="settings-card">
+            <div class="setting-item">
+                <label for="digits">桁数 (1～6桁):</label>
+                <input type="number" id="digits" min="1" max="6" value="3">
+            </div>
+            <div class="setting-item">
+                <label for="counts">口数 (2～30口):</label>
+                <input type="number" id="counts" min="2" max="30" value="15">
+            </div>
+            <div class="setting-item">
+                <label for="duration">秒数 (1～30秒):</label>
+                <input type="number" id="duration" min="1" max="30" step="0.01" value="3.00">
+            </div>
+            <div class="setting-item checkbox-item">
+                <input type="checkbox" id="support-beads" checked>
+                <label for="support-beads">イメージ珠サポート機能を有効化</label>
+            </div>
+            <div class="setting-item" id="beads-time-container">
+                <label for="beads-duration">珠の表示時間 (秒):</label>
+                <input type="number" id="beads-duration" min="0.005" max="0.5" step="0.005" value="0.020">
+            </div>
+            <button id="start-btn" class="btn-start">スタート</button>
+        </div>
+    </div>
+
+    <div id="flash-view" class="view">
+        <div class="display-container">
+            <div id="number-display"></div>
+        </div>
+    </div>
+
+    <div id="result-view" class="view">
+        <h1>答えを入力してください</h1>
+        <div class="result-card">
+            <input type="number" id="user-answer" placeholder="ここに回答">
+            <button id="check-btn" class="btn-check">答え合わせ</button>
+            <div id="answer-display"></div>
+            <button id="return-btn" class="btn-return" style="display: none;">設定に戻る</button>
+        </div>
+    </div>
+
+    <script>
+        const viewSettings = document.getElementById('settings-view');
+        const viewFlash = document.getElementById('flash-view');
+        const viewResult = document.getElementById('result-view');
+
+        const digitsInput = document.getElementById('digits');
+        const countsInput = document.getElementById('counts');
+        const durationInput = document.getElementById('duration');
+        const supportBeadsCheckbox = document.getElementById('support-beads');
+        const beadsDurationInput = document.getElementById('beads-duration');
+        const beadsTimeContainer = document.getElementById('beads-time-container');
+        
+        const startBtn = document.getElementById('start-btn');
+        const userAnswerInput = document.getElementById('user-answer');
+        const checkBtn = document.getElementById('check-btn');
+        const returnBtn = document.getElementById('return-btn');
+        const numberDisplay = document.getElementById('number-display');
+        const answerDisplay = document.getElementById('answer-display');
+
+        let audioCtx = null;
+        let numbers = [];
+        let totalSum = 0;
+
+        supportBeadsCheckbox.addEventListener('change', () => {
+            beadsTimeContainer.style.display = supportBeadsCheckbox.checked ? 'flex' : 'none';
+        });
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        /* 数字と同時に流れる音：低いピッチ（ポッ、ポッ） */
+        function playFlashBeep() {
+            if (!audioCtx) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            
+            const now = audioCtx.currentTime;
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            
+            oscillator.type = 'sine';
+            oscillator.frequency.setValueAtTime(680, now); 
+            
+            gainNode.gain.setValueAtTime(0.25, now);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.035); 
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            oscillator.start(now);
+            oscillator.stop(now + 0.035);
+        }
+
+        /* 始まる前の2回のカウント音：高いピッチ（ピーーッ） */
+        function playReadyTone() {
+            if (!audioCtx) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(1000, now); 
+            
+            const duration = 0.55; 
+            
+            gainNode.gain.setValueAtTime(0.22, now);
+            gainNode.gain.setValueAtTime(0.22, now + duration - 0.05);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, now + duration);
+            
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + duration);
+        }
+
+        /* 正解音：ピポパロッという綺麗な和音 */
+        function playCorrectSound() {
+            if (!audioCtx) return;
+            const now = audioCtx.currentTime;
+            
+            const o1 = audioCtx.createOscillator();
+            const g1 = audioCtx.createGain();
+            o1.type = 'sine';
+            o1.frequency.setValueAtTime(950, now);
+            g1.gain.setValueAtTime(0.15, now);
+            g1.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+            o1.connect(g1);
+            g1.connect(audioCtx.destination);
+            o1.start(now);
+            o1.stop(now + 0.15);
+            
+            const o2 = audioCtx.createOscillator();
+            const g2 = audioCtx.createGain();
+            o2.type = 'sine';
+            o2.frequency.setValueAtTime(1260, now + 0.08);
+            g2.gain.setValueAtTime(0.15, now + 0.08);
+            g2.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+            o2.connect(g2);
+            g2.connect(audioCtx.destination);
+            o2.start(now + 0.08);
+            o2.stop(now + 0.45);
+        }
+
+        /* 【音質完全再現】データ（うい.m4a）に合致する、低くしっかり響くリアルな「ブー」というブザー音 */
+        function playIncorrectSound() {
+            if (!audioCtx) return;
+            const now = audioCtx.currentTime;
+            
+            const osc = audioCtx.createOscillator();
+            const filter = audioCtx.createBiquadFilter();
+            const gainNode = audioCtx.createGain();
+            
+            // 本物の電子ブザーに近い、倍音を含んだ矩形波（square）を使用
+            osc.type = 'square'; 
+            osc.frequency.setValueAtTime(140, now); // 低めのブザー周波数
+            
+            // 耳障りな超高域のトゲトゲしさを削るローパスフィルター（怖さ・不快感を緩和）
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(500, now);
+            
+            // 0.55秒間しっかり「ブー」と鳴るエンベロープ
+            gainNode.gain.setValueAtTime(0.15, now);
+            gainNode.gain.setValueAtTime(0.15, now + 0.45);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.55); 
+            
+            osc.connect(filter);
+            filter.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            
+            osc.start(now);
+            osc.stop(now + 0.55);
+        }
+
+        function generateSmartRandomNumber(digits) {
+            let usedDigits = [];
+            let resultStr = "";
+            for (let i = 0; i < digits; i++) {
+                let digit;
+                if (i === 0) {
+                    digit = Math.floor(Math.random() * 9) + 1;
+                } else {
+                    do {
+                        digit = Math.floor(Math.random() * 10);
+                    } while (usedDigits.includes(digit));
+                }
+                usedDigits.push(digit);
+                resultStr += digit;
+            }
+            return parseInt(resultStr);
+        }
+
+        function createPureSorobanHTML(formattedNumStr) {
+            let html = `<div class="soroban-board">`;
+            for (let i = 0; i < formattedNumStr.length; i++) {
+                const char = formattedNumStr[i];
+
+                if (char === ',') {
+                    html += `<div class="soroban-comma-space"></div>`;
+                    continue;
+                }
+
+                const val = parseInt(char);
+                const hasFive = val >= 5;
+                const oneCount = val % 5;
+
+                html += `<div class="soroban-col">`;
+                
+                if (hasFive) {
+                    html += `<div class="soroban-bead" style="margin-bottom: 0;"></div>`;
+                } else {
+                    html += `<div style="height: 4.8vw;"></div>`;
+                }
+
+                html += `<div class="soroban-beam"></div>`;
+
+                for (let j = 0; j < oneCount; j++) {
+                    html += `<div class="soroban-bead"></div>`;
+                }
+                
+                html += `</div>`;
+            }
+            html += `</div>`;
+            return html;
+        }
+
+        function switchView(activeView) {
+            viewSettings.classList.remove('active');
+            viewFlash.classList.remove('active');
+            viewResult.classList.remove('active');
+            activeView.classList.add('active');
+        }
+
+        function startFlash() {
+            initAudio();
+            
+            const digits = Math.min(6, Math.max(1, parseInt(digitsInput.value) || 3));
+            const counts = Math.min(30, Math.max(2, parseInt(countsInput.value) || 10));
+            const duration = Math.min(30, Math.max(1, parseFloat(durationInput.value) || 5.00));
+
+            digitsInput.value = digits;
+            countsInput.value = counts;
+            durationInput.value = duration.toFixed(2);
+
+            numbers = [];
+            totalSum = 0;
+            answerDisplay.textContent = '';
+            numberDisplay.textContent = '';
+            userAnswerInput.value = '';
+            returnBtn.style.display = 'none';
+            checkBtn.disabled = false;
+            userAnswerInput.disabled = false;
+
+            for (let i = 0; i < counts; i++) {
+                const num = generateSmartRandomNumber(digits);
+                numbers.push(num);
+                totalSum += num;
+            }
+
+            switchView(viewFlash);
+
+            playReadyTone(); 
+            
+            setTimeout(() => {
+                playReadyTone(); 
+                
+                setTimeout(() => {
+                    runSequenceOriginal(counts, duration);
+                }, 850); 
+            }, 850);
+        }
+
+        function runSequenceOriginal(counts, duration) {
+            const isSupport = supportBeadsCheckbox.checked;
+            const totalDurationMs = duration * 1000;
+            const intervalMs = totalDurationMs / counts;
+            
+            const container = document.querySelector('.display-container');
+            let index = 0;
+
+            if (isSupport) {
+                const beadsDurationMs = parseFloat(beadsDurationInput.value) * 1000;
+                const numberVisibleMs = Math.max(50, (intervalMs - beadsDurationMs) / 2);
+                const blackOutMs = intervalMs - numberVisibleMs - beadsDurationMs;
+
+                function executeSupportCycle() {
+                    if (index >= counts) {
+                        container.innerHTML = `<div id="number-display"></div>`;
+                        switchView(viewResult);
+                        userAnswerInput.focus();
+                        return;
+                    }
+
+                    const formattedNumStr = numbers[index].toLocaleString();
+                    
+                    playFlashBeep();
+                    container.innerHTML = `<div id="number-display">${formattedNumStr}</div>`;
+
+                    setTimeout(() => {
+                        container.innerHTML = `<div id="number-display" style="color:transparent; text-shadow:none;">${formattedNumStr}</div>` + createPureSorobanHTML(formattedNumStr);
+                    }, numberVisibleMs);
+
+                    index++;
+
+                    setTimeout(() => {
+                        container.innerHTML = `<div id="number-display"></div>`;
+                        setTimeout(executeSupportCycle, blackOutMs);
+                    }, numberVisibleMs + beadsDurationMs);
+                }
+                
+                executeSupportCycle();
+
+            } else {
+                const displayMs = intervalMs / 2;
+                const blackOutMs = intervalMs / 2;
+
+                function executeStandardCycle() {
+                    if (index >= counts) {
+                        container.innerHTML = `<div id="number-display"></div>`;
+                        switchView(viewResult);
+                        userAnswerInput.focus();
+                        return;
+                    }
+
+                    const formattedNumStr = numbers[index].toLocaleString();
+                    
+                    playFlashBeep();
+                    container.innerHTML = `<div id="number-display">${formattedNumStr}</div>`;
+
+                    index++;
+
+                    setTimeout(() => {
+                        container.innerHTML = `<div id="number-display"></div>`;
+                        setTimeout(executeStandardCycle, blackOutMs);
+                    }, displayMs);
+                }
+
+                executeStandardCycle();
+            }
+        }
+
+        function checkAnswer() {
+            const userAnswer = parseInt(userAnswerInput.value);
+            
+            if (isNaN(userAnswer) || userAnswer !== totalSum) {
+                answerDisplay.className = 'incorrect';
+                if (isNaN(userAnswer)) {
+                    answerDisplay.textContent = `未入力です。正解は ${totalSum.toLocaleString()} です`;
+                } else {
+                    answerDisplay.textContent = `残念... 正解は ${totalSum.toLocaleString()} です`;
+                }
+                playIncorrectSound();
+            } else {
+                answerDisplay.className = 'correct';
+                answerDisplay.textContent = '正解！ ';
+                playCorrectSound();
+            }
+            
+            userAnswerInput.disabled = true;
+            checkBtn.disabled = true;
+            returnBtn.style.display = 'block';
+            returnBtn.focus();
+        }
+
+        startBtn.addEventListener('click', startFlash);
+        checkBtn.addEventListener('click', checkAnswer);
+        
+        returnBtn.addEventListener('click', () => {
+            switchView(viewSettings);
+        });
+        
+        /* 【ロジック改善】フォーカスの有無に関係なく、設定画面内のどこでもEnterキーでスタート */
+        window.addEventListener('keydown', (e) => {
+            // 設定画面（settings-view）がアクティブな時のみ反応させる
+            if (viewSettings.classList.contains('active') && e.key === 'Enter') {
+                e.preventDefault(); 
+                startFlash();
+            }
+        });
+
+        userAnswerInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !checkBtn.disabled) {
+                checkAnswer();
+            }
+        });
+    </script>
+</body>
+</html>
